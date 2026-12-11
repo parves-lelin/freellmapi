@@ -41,10 +41,22 @@ WORKDIR /app
 # Apply Alpine security updates and retain setpriv for the explicit-root
 # volume repair fallback; Node package managers are build-only.
 RUN apk upgrade --no-cache \
-  && apk add --no-cache setpriv \
+  && apk add --no-cache setpriv ca-certificates curl tar \
   && rm -rf /usr/local/lib/node_modules/npm /opt/yarn-v1.22.22 \
   && rm -f /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
+# Install Litestream for Backblaze B2 SQLite persistence
+RUN ARCH="$(uname -m)" && \
+  case "$ARCH" in \
+    x86_64) LS_ARCH="x86_64" ;; \
+    aarch64|arm64) LS_ARCH="arm64" ;; \
+    *) echo "Unsupported arch: $ARCH" && exit 1 ;; \
+  esac && \
+  curl -fsSL "https://github.com/benbjohnson/litestream/releases/download/v0.5.18/litestream-0.5.18-linux-${LS_ARCH}.tar.gz" -o /tmp/litestream.tar.gz \
+  && tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream \
+  && chmod +x /usr/local/bin/litestream \
+  && rm -f /tmp/litestream.tar.gz
 
 ENV NODE_ENV=production
 ENV PORT=3001
@@ -108,15 +120,7 @@ ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
 EXPOSE 3001
 
-# No VOLUME for /app/server/data on purpose. Persistence is the deployment's
-# job — docker-compose.yml maps the named `freellmapi-data` volume there, and a
-# plain `docker run` takes -v. Declaring it here instead creates an ANONYMOUS
-# volume on every container that doesn't override it: PaaS runtimes that build
-# from the Dockerfile (Railway, Render, Coolify, Dokploy, CapRover) then either
-# refuse the image or silently hand each redeploy a fresh empty volume, and the
-# declaration also shadows a bind mount made at the same path.
-
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ping').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1));"
 
-CMD ["node", "server/dist/index.js"]
+CMD ["sh", "-c", "DB_PATH=\"${FREEAPI_DB_PATH:-/app/server/data/freellmapi.db}\"; export FREEAPI_DB_PATH=\"$DB_PATH\"; mkdir -p \"$(dirname \"$DB_PATH\")\"; printf 'dbs:\\n  - path: %s\\n    replica:\\n      type: s3\\n      bucket: %s\\n      path: freellmapi/freellmapi.db\\n      endpoint: %s\\n      force-path-style: true\\n' \"$DB_PATH\" \"$B2_BUCKET\" \"$B2_ENDPOINT\" > /tmp/litestream.yml; [ -f \"$DB_PATH\" ] || litestream restore -if-replica-exists -config /tmp/litestream.yml \"$DB_PATH\"; litestream replicate -config /tmp/litestream.yml & exec node server/dist/index.js"]
