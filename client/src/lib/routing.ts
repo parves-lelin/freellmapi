@@ -129,6 +129,13 @@ export interface RoutingData {
   /** Ceiling on the router's own cooldown guesses in ms (#952); null = no cap
    *  (ladder tops out at 24h, 402/403 bench a day). */
   cooldownCeilingMs: number | null
+  /** Concurrency limit per key: max in-flight requests per API key. When set,
+   *  requests over the limit queue instead of 429-ing. Null = unlimited. */
+  maxConcurrencyPerKey: number | null
+  /** Providers whose cap overrides `maxConcurrencyPerKey` (#2401), as
+   *  `platform -> cap`. A provider absent here follows the global cap; a stored 0
+   *  is that provider opting out of it. Required: the picker renders from GET /routing. */
+  maxConcurrencyPerKeyOverrides: Record<string, number>
   scores: (RoutingScore & { platform: string; modelId: string; displayName: string; enabled: boolean })[]
 }
 
@@ -451,12 +458,16 @@ export const platformColors: Record<string, string> = {
   hfspaces:    '#ff9d00',
   varosity:    '#a855f7',
   speechflow:  '#2563eb',
+  cloudinary:  '#3448c5',
+  nyckel:      '#047857',
+  apiverve:    '#5657ce',
   sttai:       '#2563eb',
   meldport:    '#256381',
   rime:        '#e96847',
   typecast:    '#6b46c1',
   cartesia:    '#1c6b4a',
   silvr:       '#64748b',
+  replicavox:  '#0d9488',
   freetts:     '#6366f1',
   voidai: '#5e58bd',
   meganova: '#32708a',
@@ -477,7 +488,6 @@ export const platformColors: Record<string, string> = {
   airforce:     '#0ea5e9',
   dreamprompting: '#db2777',
   waterfall:    '#0d9488',
-  logfare:      '#ca8a04',
   bai:         '#111827',
   radeon:      '#ed1c24',
   nvidia:      '#76b900',
@@ -621,4 +631,10 @@ export function groupMatchesQuery(
     ...g.members.map(m => m.endpointScope ? endpointShortLabel(m.endpointScope) : ''),
   ].join(' ').toLowerCase()
   return hay.includes(query)
+}
+
+/** Limits both choosers offer (#2401), plus the saved one if it was set elsewhere.
+ *  "Default" stores nothing; 0 means unlimited. */
+export function keyCapChoices(saved: number | null | undefined): number[] {
+  return [...new Set([1, 2, 5, 10, 20, 50, 100, saved ?? 0])].filter(n => n > 0).sort((a, b) => a - b)
 }

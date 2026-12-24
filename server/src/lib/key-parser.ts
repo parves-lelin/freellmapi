@@ -47,6 +47,8 @@ export const PREFIX_MAP: Record<string, string> = {
   ACLIDE_: 'aclide',
   SPEKA_: 'speka',
   MELDPORT_: 'meldport',
+  SIXTYDB_: '60db',
+  '60DB_': '60db',
   KENARI_: 'kenari',
   KIOSAPI_: 'kiosapi',
   KIOS_: 'kiosapi',
@@ -82,6 +84,7 @@ export const PREFIX_MAP: Record<string, string> = {
   TYPECAST_: 'typecast',
   CARTESIA_: 'cartesia',
   SILVR_: 'silvr',
+  REPLICAVOX_: 'replicavox',
   FREETTS_: 'freetts',
   FREE_TTS_: 'freetts',
   VOIDAI_: 'voidai',
@@ -112,6 +115,7 @@ export const PREFIX_MAP: Record<string, string> = {
   CLOD_: 'clod',
   SPEECHIFY_: 'speechify',
   ROBOFLOW_: 'roboflow',
+  APIVERVE_: 'apiverve',
   BLAZE_: 'blaze',
   BLAZEAPI_: 'blaze',
   LUCIDITY_: 'lucidity',
@@ -120,7 +124,6 @@ export const PREFIX_MAP: Record<string, string> = {
   DREAMPROMPTING_: 'dreamprompting',
   DREAM_PROMPTING_: 'dreamprompting',
   WATERFALL_: 'waterfall',
-  LOGFARE_: 'logfare',
   BAI_: 'bai',
   B_AI_: 'bai',
   RADEON_: 'radeon',
@@ -233,9 +236,15 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   'api.apify.com': 'apify',
   varosity: 'varosity',
   speechflow: 'speechflow',
+  cloudinary: 'cloudinary',
+  nyckel: 'nyckel',
+  apiverve: 'apiverve',
+  'apiverve.com': 'apiverve',
   sttai: 'sttai',
   meldport: 'meldport',
   'meldport.com': 'meldport',
+  '60db': '60db',
+  '60db.ai': '60db',
   rime: 'rime',
   typecast: 'typecast',
   'typecast.ai': 'typecast',
@@ -244,6 +253,8 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   silvr: 'silvr',
   'silvrai.net': 'silvr',
   'rime.ai': 'rime',
+  replicavox: 'replicavox',
+  'replicavox.com': 'replicavox',
   freetts: 'freetts',
   'freetts.org': 'freetts',
   'varosity.ai': 'varosity',
@@ -287,7 +298,6 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   dreamprompting: 'dreamprompting',
   'dream-prompting': 'dreamprompting',
   waterfall: 'waterfall',
-  logfare: 'logfare',
   bai: 'bai',
   'b-ai': 'bai',
   radeon: 'radeon',
@@ -865,7 +875,7 @@ function toParsedKeys(pairs: KeyPair[]): ParseResult {
     const value = project && /^JAMAI_(API_KEY|PAT|KEY)$/i.test(key) && !rawValue.includes(':')
       ? `${project}:${rawValue.trim()}` : rawValue;
     const prefix = extractPrefix(key);
-    const platform = statedPlatform ?? (/^SPEECHFLOW_(API_)?KEY$/i.test(key) ? 'speechflow' : detectPlatform(prefix));
+    const platform = statedPlatform ?? (/^CLOUDINARY_URL$/i.test(key) ? 'cloudinary' : /^NYCKEL_(API_)?KEY$/i.test(key) ? 'nyckel' : /^SPEECHFLOW_(API_)?KEY$/i.test(key) ? 'speechflow' : detectPlatform(prefix));
     // The name before `=` becomes the stored label (splitRawKey in the import
     // route). Formats that carry a display name — export JSON and CSV column 3
     // — use it here, exactly as parseExportJson does, so an export/import
